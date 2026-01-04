@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>뀨뀨 어드벤처</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #FFF9E5 0%, #FFE5B4 50%, #FFD8A8 100%);
+            font-family: sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 900px;
+            height: 650px;
+            max-width: 100vw;
+            max-height: 100vh;
+            background: #FFF9E5;
+            border: 8px solid #FF69B4;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        
+        @media (max-width: 900px) {
+            #gameContainer {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+        }
+        
+        @media (orientation: portrait) {
+            #gameContainer {
+                width: 100vw;
+                height: 100vh;
+            }
+        }
+        
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            margin: auto;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 100vh;
+            aspect-ratio: 900/650;
+        }
+        
+        #gameCanvas {
+            pointer-events: none;
+        }
+        
+        #startCanvas {
+            pointer-events: auto;
+            z-index: 25;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            color: #FF69B4;
+            font-size: 20px;
+            font-weight: 700;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px 20px;
+            border-radius: 15px;
+            border: 3px solid #FF69B4;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        #ui div {
+            margin: 3px 0;
+        }
+        
+        #bossHealth {
+            background: rgba(138, 43, 226, 0.9);
+            color: white;
+            margin-top: 8px;
+            padding: 8px;
+            border-radius: 10px;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 15px 10px;
+            box-sizing: border-box;
+        }
+        
+        @media (orientation: landscape) and (max-height: 600px) {
+            .screen {
+                padding: 10px 20px;
+                justify-content: flex-start;
+                padding-top: 5vh;
+            }
+        }
+        
+        #startScreen {
+            background: rgba(0, 0, 0, 0);
+        }
+        
+        #maskRemovalScreen,
+        #stage2Transition,
+        #gameOverScreen,
+        #victoryScreen {
+            display: none;
+        }
+        
+        #maskRemovalScreen {
+            background: rgba(0, 0, 0, 0.9);
+        }
+        
+        #stage2Transition {
+            background: rgba(0, 0, 0, 0.95);
+        }
+        
+        #gameOverScreen {
+            background: linear-gradient(135deg, #FF69B4 0%, #FFB6C1 100%);
+        }
+        
+        #victoryScreen {
+            background: linear-gradient(135deg, #FFD700 0%, #FF69B4 100%);
+        }
+        
+        h1 {
+            color: #FF69B4;
+            font-size: 48px;
+            margin: 0 0 15px 0;
+            text-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+            font-weight: 700;
+        }
+        
+        h2 {
+            color: #8A2BE2;
+            font-size: 26px;
+            margin: 8px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .info-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 12px 18px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            margin: 10px auto;
+            max-width: 80vw;
+            width: 100%;
+        }
+        
+        .info-box p {
+            color: #FFF;
+            font-size: 15px;
+            margin: 4px 0;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: white;
+            border: 4px solid #FFF;
+            padding: 12px 30px;
+            font-size: 22px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 700;
+            margin: 8px auto;
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.5);
+            transition: transform 0.2s;
+            max-width: 80vw;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+        }
+        
+        button:active {
+            transform: scale(0.95);
+        }
+        
+        #rankDisplay {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px;
+            border-radius: 15px;
+            margin: 8px auto;
+            max-width: 80vw;
+            width: 100%;
+            max-height: 25vh;
+            overflow-y: auto;
+        }
+        
+        #rankDisplay h3 {
+            color: #FF69B4;
+            margin: 0 0 8px 0;
+            font-size: 16px;
+        }
+        
+        #rankList, #victoryRankList {
+            color: #333;
+            font-size: 13px;
+            text-align: left;
+        }
+        
+        .rank-item {
+            padding: 5px;
+            margin: 3px 0;
+            background: rgba(255, 182, 193, 0.3);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+        
+        .mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            justify-content: space-between;
+            padding: 0 40px;
+            align-items: center;
+            z-index: 99;
+            pointer-events: none;
+        }
+        
+        .mobile-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: #FF69B4;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            pointer-events: auto;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        
+        .mobile-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.4);
+        }
+        
+        @media (max-width: 800px), (max-height: 600px) {
+            .mobile-controls {
+                display: flex !important;
+            }
+            
+            #ui {
+                font-size: 16px;
+                padding: 8px 15px;
+            }
+            
+            h1 {
+                font-size: 42px;
+            }
+            
+            h2 {
+                font-size: 24px;
+            }
+            
+            .info-box p {
+                font-size: 16px;
+            }
+            
+            button {
+                font-size: 22px;
+                padding: 15px 35px;
+            }
+        }
+        
+        @media (max-width: 500px) {
+            .mobile-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 28px;
+            }
+            
+            .mobile-controls {
+                gap: 60px;
+            }
+            
+            h1 {
+                font-size: 36px;
+            }
+            
+            .info-box {
+                padding: 15px 20px;
+                margin: 15px;
+            }
+        }
+        
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .mobile-controls {
+                padding-bottom: calc(30px + env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="900" height="650"></canvas>
+        <canvas id="startCanvas" width="900" height="650" style="position: absolute; top: 0; left: 0;"></canvas>
+        
+        <div id="ui">
+            <div>❤️ 체력: <span id="playerHp">3</span>/3</div>
+            <div>⭐ 점수: <span id="score">0</span></div>
+            <div style="color: #8A2BE2;">🎮 Stage: <span id="stageDisplay">1</span></div>
+            <div id="bossHealth" style="display:none;">
+                💥 보스 체력: <span id="bossHp">10</span>/<span id="bossMaxHp">10</span>
+            </div>
+        </div>
+        
+        <div id="startScreen" class="screen"></div>
+        
+        <div id="maskRemovalScreen" class="screen">
+            <h1 style="color: #FFD700; font-size: 56px; text-shadow: 0 0 20px #FFD700; margin-bottom: 30px;">
+                🎭 가면이 벗겨졌다! 🎭
+            </h1>
+            <div id="maskAnimation" style="position: relative; width: 200px; height: 200px; margin: 30px 0;">
+                <canvas id="maskCanvas" width="200" height="200"></canvas>
+            </div>
+            <h2 style="color: #FF69B4; font-size: 36px;">사실 귀여운 뀨뀨였어!</h2>
+        </div>
+        
+        <div id="stage2Transition" class="screen">
+            <h1>🌟 Stage 2 🌟</h1>
+            <h2 style="color: #FFB6C1;">악당 뀨뀨와 함께!</h2>
+            <div class="info-box">
+                <p style="font-size: 20px; color: #FFD700; font-weight: 700;">🎉 1단계 클리어! 🎉</p>
+                <p>점수: <span id="stage1Score">0</span>점</p>
+                <p style="color: #FFB6C1; margin-top: 10px; font-weight: 700;">⚠️ 난이도 상승! ⚠️</p>
+                <p>✨ 더 빠른 적들</p>
+                <p>⚡ 강력한 보스 (체력 20)</p>
+                <p>🎯 500점 모아 보스 등장</p>
+                <p style="color: #FFD700;">💕 동료 뀨뀨가 함께해요!</p>
+            </div>
+            <button id="stage2StartBtn">🚀 Start Stage 2! 🚀</button>
+        </div>
+        
+        <div id="gameOverScreen" class="screen">
+            <h1 style="color: #FFF;">💔 게임 오버!</h1>
+            <p style="color: #FFF; font-size: 22px; margin: 10px 0;">최종 점수: <span id="finalScore">0</span></p>
+            <div id="rankDisplay">
+                <h3>🏆 최고 기록 TOP 5 🏆</h3>
+                <div id="rankList"></div>
+            </div>
+            <p style="font-size: 18px; color: #FFF; margin: 10px 0 30px 0;">스페이스로 다시 시작하세요</p>
+        </div>
+        
+        <div id="victoryScreen" class="screen">
+            <h1 style="color: #FFF;">🎉 승리! 🎉</h1>
+            <p style="color: #FFF; font-size: 22px; margin: 10px 0;">뀨뀨가 왕국을 구했어요!</p>
+            <p style="color: #FFF; font-size: 22px; margin: 10px 0;">최종 점수: <span id="victoryScore">0</span></p>
+            <div id="rankDisplay" style="background: rgba(255, 255, 255, 0.9);">
+                <h3 style="color: #FFD700;">🏆 최고 기록 TOP 5 🏆</h3>
+                <div id="victoryRankList"></div>
+            </div>
+            <button id="restartBtn" style="background: linear-gradient(135deg, #FF69B4 0%, #FFB6C1 100%);">다시 하기</button>
+        </div>
+        
+        <div class="mobile-controls" id="mobileControls">
+            <div class="mobile-btn" id="jumpBtn">↑</div>
+            <div class="mobile-btn" id="shootBtn">🐾</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startCanvas = document.getElementById('startCanvas');
+        const sctx = startCanvas.getContext('2d');
+        
+        let gameState = 'start';
+        let score = 0;
+        let playerHp = 3;
+        let bossHp = 10;
+        let bossMaxHp = 10;
+        let gameStage = 1;
+        let highScores = [];
+        let stage1Score = 0;
+        
+        // 모바일 터치
+        let touchingJump = false;
+        let touchingShoot = false;
+        
+        const game = {
+            scrollSpeed: 4,
+            backgroundX: 0,
+            spawnTimer: 0,
+            bossSpawned: false,
+            player: {
+                x: 120,
+                y: 450,
+                width: 60,
+                height: 70,
+                velocityY: 0,
+                jumping: false,
+                gravity: 0.7,
+                jumpPower: -14,
+                groundY: 450,
+                invincible: 0,
+                paralyzed: 0
+            },
+            claws: [],
+            enemies: [],
+            attacks: [],
+            boss: null,
+            allyBoss: null,
+            keys: {}
+        };
+        
+        // 최고 점수 로드
+        function loadHighScores() {
+            const saved = localStorage.getItem('kyukyuHighScores');
+            if (saved) {
+                highScores = JSON.parse(saved);
+            }
+        }
+        
+        // 최고 점수 저장
+        function saveHighScore(newScore) {
+            highScores.push({
+                score: newScore,
+                date: new Date().toLocaleDateString('ko-KR')
+            });
+            highScores.sort((a, b) => b.score - a.score);
+            highScores = highScores.slice(0, 5);
+            localStorage.setItem('kyukyuHighScores', JSON.stringify(highScores));
+        }
+        
+        // 뀨뀨 얼굴 그리기
+        function drawKyukyuFace(ctx, x, y, scale = 1, paralyzed = false) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            const faceGrad = ctx.createRadialGradient(0, -3, 8, 0, 0, 35);
+            faceGrad.addColorStop(0, '#FFF');
+            faceGrad.addColorStop(1, '#F5F5F5');
+            ctx.fillStyle = faceGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 30, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFF';
+            ctx.beginPath();
+            ctx.moveTo(-18, -22);
+            ctx.lineTo(-25, -35);
+            ctx.lineTo(-12, -25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(18, -22);
+            ctx.lineTo(25, -35);
+            ctx.lineTo(12, -25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFB6C1';
+            ctx.beginPath();
+            ctx.moveTo(-18, -24);
+            ctx.lineTo(-22, -30);
+            ctx.lineTo(-15, -26);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(18, -24);
+            ctx.lineTo(22, -30);
+            ctx.lineTo(15, -26);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#333';
+            if (paralyzed) {
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-12, -8);
+                ctx.lineTo(-6, -2);
+                ctx.moveTo(-12, -2);
+                ctx.lineTo(-6, -8);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(6, -8);
+                ctx.lineTo(12, -2);
+                ctx.moveTo(6, -2);
+                ctx.lineTo(12, -8);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(-9, -5, 5, 0, Math.PI * 2);
+                ctx.arc(9, -5, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(-8, -6, 2, 0, Math.PI * 2);
+                ctx.arc(10, -6, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            if (paralyzed) {
+                ctx.arc(0, 8, 8, 0, Math.PI);
+            } else {
+                ctx.moveTo(-12, 6);
+                ctx.lineTo(-6, 12);
+                ctx.lineTo(0, 8);
+                ctx.lineTo(6, 12);
+                ctx.lineTo(12, 6);
+            }
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 182, 193, 0.4)';
+            ctx.beginPath();
+            ctx.arc(-20, 5, 6, 0, Math.PI * 2);
+            ctx.arc(20, 5, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+        
+        // 시작 화면 그리기
+        function drawStartScreen() {
+            const skyGradient = sctx.createLinearGradient(0, 0, 0, 650);
+            skyGradient.addColorStop(0, '#FFF9E5');
+            skyGradient.addColorStop(0.5, '#FFFACD');
+            skyGradient.addColorStop(1, '#FFE5B4');
+            sctx.fillStyle = skyGradient;
+            sctx.fillRect(0, 0, 900, 650);
+
+            sctx.font = 'bold 64px sans-serif';
+            sctx.textAlign = 'center';
+            sctx.fillStyle = '#FF69B4';
+            sctx.strokeStyle = '#FFB6C1';
+            sctx.lineWidth = 8;
+            sctx.strokeText('뀨뀨 어드벤처', 450, 80);
+            sctx.fillText('뀨뀨 어드벤처', 450, 80);
+
+            sctx.font = 'bold 28px sans-serif';
+            sctx.fillStyle = '#8A2BE2';
+            sctx.fillText('Racing Adventure', 450, 120);
+
+            sctx.save();
+            sctx.translate(200, 230);
+            drawKyukyuFace(sctx, 0, 0, 1.5);
+            
+            sctx.strokeStyle = '#333';
+            sctx.lineWidth = 3;
+            sctx.lineCap = 'round';
+            sctx.beginPath();
+            sctx.moveTo(-35, 10);
+            sctx.lineTo(-45, 20);
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.moveTo(35, 10);
+            sctx.lineTo(45, 20);
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.moveTo(-15, 35);
+            sctx.lineTo(-20, 50);
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.moveTo(15, 35);
+            sctx.lineTo(20, 50);
+            sctx.stroke();
+            sctx.restore();
+
+            sctx.fillStyle = '#FFB6C1';
+            sctx.fillRect(125, 290, 150, 35);
+            sctx.strokeStyle = '#FF69B4';
+            sctx.lineWidth = 3;
+            sctx.strokeRect(125, 290, 150, 35);
+            sctx.fillStyle = '#FFF';
+            sctx.font = 'bold 18px sans-serif';
+            sctx.fillText('플레이어 뀨뀨', 200, 313);
+
+            sctx.font = 'bold 48px sans-serif';
+            sctx.fillStyle = '#FF69B4';
+            sctx.fillText('VS', 450, 250);
+
+            sctx.save();
+            sctx.translate(700, 230);
+            
+            drawKyukyuFace(sctx, 0, 0, 1.5);
+            
+            sctx.strokeStyle = '#333';
+            sctx.lineWidth = 3;
+            sctx.lineCap = 'round';
+            sctx.beginPath();
+            sctx.moveTo(-35, 10);
+            sctx.lineTo(-45, 20);
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.moveTo(35, 10);
+            sctx.lineTo(45, 20);
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.moveTo(-15, 35);
+            sctx.lineTo(-20, 50);
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.moveTo(15, 35);
+            sctx.lineTo(20, 50);
+            sctx.stroke();
+            
+            sctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+            sctx.strokeStyle = '#333';
+            sctx.lineWidth = 3;
+            sctx.beginPath();
+            sctx.roundRect(-35, -15, 25, 15, 3);
+            sctx.fill();
+            sctx.stroke();
+            sctx.beginPath();
+            sctx.roundRect(10, -15, 25, 15, 3);
+            sctx.fill();
+            sctx.stroke();
+            
+            sctx.strokeStyle = '#333';
+            sctx.lineWidth = 2;
+            sctx.beginPath();
+            sctx.moveTo(-10, -10);
+            sctx.lineTo(10, -10);
+            sctx.stroke();
+            
+            sctx.restore();
+
+            sctx.fillStyle = '#8A2BE2';
+            sctx.fillRect(625, 290, 150, 35);
+            sctx.strokeStyle = '#4B0082';
+            sctx.lineWidth = 3;
+            sctx.strokeRect(625, 290, 150, 35);
+            sctx.fillStyle = '#FFF';
+            sctx.font = 'bold 18px sans-serif';
+            sctx.fillText('가면 뀨뀨', 700, 313);
+
+            const btnGrad = sctx.createLinearGradient(150, 470, 150, 530);
+            btnGrad.addColorStop(0, '#FFD700');
+            btnGrad.addColorStop(1, '#FFA500');
+            sctx.fillStyle = btnGrad;
+            sctx.strokeStyle = '#FF69B4';
+            sctx.lineWidth = 6;
+            sctx.beginPath();
+            sctx.roundRect(150, 470, 600, 60, 20);
+            sctx.fill();
+            sctx.stroke();
+
+            sctx.fillStyle = '#FFF';
+            sctx.font = 'bold 28px sans-serif';
+            sctx.fillText('🐾 Start Race! 🐾', 450, 510);
+
+            sctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            sctx.strokeStyle = '#FF69B4';
+            sctx.lineWidth = 4;
+            sctx.beginPath();
+            sctx.roundRect(250, 580, 400, 50, 10);
+            sctx.fill();
+            sctx.stroke();
+
+            sctx.fillStyle = '#FF69B4';
+            sctx.font = 'bold 20px sans-serif';
+            sctx.fillText('조작법: SPACE - 점프 / ENTER - 고양이 발톱 발사', 450, 612);
+        }
+        
+        // 배경 그리기
+        function drawBackground() {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 500);
+            skyGrad.addColorStop(0, '#87CEEB');
+            skyGrad.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, 900, 500);
+
+            const sunX = 750;
+            const sunY = 100;
+            
+            for (let i = 0; i < 16; i++) {
+                const angle = (i / 16) * Math.PI * 2;
+                const gradient = ctx.createLinearGradient(
+                    sunX, sunY,
+                    sunX + Math.cos(angle) * 400,
+                    sunY + Math.sin(angle) * 400
+                );
+                gradient.addColorStop(0, 'rgba(255, 255, 200, 0.6)');
+                gradient.addColorStop(0.3, 'rgba(255, 235, 59, 0.3)');
+                gradient.addColorStop(1, 'rgba(255, 235, 59, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.moveTo(sunX, sunY);
+                ctx.arc(sunX, sunY, 400, angle - 0.08, angle + 0.08);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            for (let i = 0; i < 3; i++) {
+                const glowGrad = ctx.createRadialGradient(sunX, sunY, 50 + i * 15, sunX, sunY, 70 + i * 20);
+                glowGrad.addColorStop(0, `rgba(255, 255, 200, ${0.3 - i * 0.1})`);
+                glowGrad.addColorStop(1, 'rgba(255, 255, 200, 0)');
+                ctx.fillStyle = glowGrad;
+                ctx.beginPath();
+                ctx.arc(sunX, sunY, 70 + i * 20, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const sunGrad = ctx.createRadialGradient(sunX, sunY, 30, sunX, sunY, 60);
+            sunGrad.addColorStop(0, '#FFF9C4');
+            sunGrad.addColorStop(0.7, '#FFD54F');
+            sunGrad.addColorStop(1, '#FFA726');
+            ctx.fillStyle = sunGrad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 50, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(sunX - 12, sunY - 5, 4, 0, Math.PI * 2);
+            ctx.arc(sunX + 12, sunY - 5, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY + 10, 20, 0.2 * Math.PI, 0.8 * Math.PI);
+            ctx.stroke();
+
+            for (let i = 0; i < 5; i++) {
+                const cx = ((i * 200 + game.backgroundX * 0.3) % 1200) - 100;
+                const cy = 80 + i * 30;
+                
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+                ctx.arc(cx + 25, cy, 25, 0, Math.PI * 2);
+                ctx.arc(cx + 15, cy - 15, 20, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const castleX = 400;
+            const castleY = 300;
+            
+            ctx.fillStyle = '#D3D3D3';
+            ctx.fillRect(castleX - 60, castleY, 120, 150);
+            ctx.strokeStyle = '#A9A9A9';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(castleX - 60, castleY, 120, 150);
+
+            for (let i = 0; i < 6; i++) {
+                ctx.fillRect(castleX - 55 + i * 22, castleY - 10, 15, 10);
+            }
+
+            ctx.fillStyle = '#C0C0C0';
+            ctx.beginPath();
+            ctx.moveTo(castleX - 80, castleY + 50);
+            ctx.lineTo(castleX - 90, castleY + 150);
+            ctx.lineTo(castleX - 50, castleY + 150);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(castleX + 80, castleY + 50);
+            ctx.lineTo(castleX + 50, castleY + 150);
+            ctx.lineTo(castleX + 90, castleY + 150);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#B0B0B0';
+            ctx.beginPath();
+            ctx.moveTo(castleX - 30, castleY);
+            ctx.lineTo(castleX, castleY - 80);
+            ctx.lineTo(castleX + 30, castleY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(castleX, castleY - 80);
+            ctx.lineTo(castleX, castleY - 120);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FF69B4';
+            ctx.beginPath();
+            ctx.moveTo(castleX, castleY - 120);
+            ctx.lineTo(castleX + 30, castleY - 110);
+            ctx.lineTo(castleX, castleY - 100);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#FFD700';
+            for (let i = 0; i < 3; i++) {
+                ctx.fillRect(castleX - 40 + i * 35, castleY + 30 + i * 25, 20, 25);
+            }
+
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(castleX - 20, castleY + 110, 40, 40);
+            ctx.strokeRect(castleX - 20, castleY + 110, 40, 40);
+
+            const riverGrad = ctx.createLinearGradient(0, 450, 0, 520);
+            riverGrad.addColorStop(0, '#87CEEB');
+            riverGrad.addColorStop(1, '#4FC3F7');
+            ctx.fillStyle = riverGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, 470);
+            for (let x = 0; x < 900; x += 20) {
+                const wx = x - (game.backgroundX % 20);
+                const wy = 470 + Math.sin((x + game.backgroundX) * 0.02) * 10;
+                ctx.lineTo(wx, wy);
+            }
+            ctx.lineTo(900, 520);
+            ctx.lineTo(0, 520);
+            ctx.closePath();
+            ctx.fill();
+
+            const groundGrad = ctx.createLinearGradient(0, 500, 0, 650);
+            groundGrad.addColorStop(0, '#90EE90');
+            groundGrad.addColorStop(1, '#228B22');
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, 500, 900, 150);
+
+            for (let i = 0; i < 15; i++) {
+                const fx = ((i * 70 + game.backgroundX * 0.5) % 1000) - 50;
+                const fy = 520 + (i % 3) * 30;
+                
+                ctx.fillStyle = ['#FF69B4', '#FFB6C1', '#FF1493'][i % 3];
+                ctx.beginPath();
+                for (let p = 0; p < 5; p++) {
+                    const angle = (p / 5) * Math.PI * 2;
+                    const px = fx + Math.cos(angle) * 8;
+                    const py = fy + Math.sin(angle) * 8;
+                    ctx.arc(px, py, 5, 0, Math.PI * 2);
+                }
+                ctx.fill();
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(fx, fy, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        // 플레이어 그리기
+        function drawPlayer() {
+            const p = game.player;
+            const bounce = p.paralyzed > 0 ? 0 : Math.sin(Date.now() * 0.01) * 2;
+            const baseY = p.y + bounce;
+            
+            if (p.invincible > 0 && Math.floor(p.invincible / 5) % 2 === 0) {
+                return;
+            }
+            
+            ctx.save();
+            ctx.translate(p.x + 30, baseY + 35);
+            
+            if (p.paralyzed > 0) {
+                ctx.globalAlpha = 0.7;
+                for (let i = 0; i < 3; i++) {
+                    ctx.strokeStyle = '#FFFF00';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-30 + Math.random() * 60, -40);
+                    ctx.lineTo(-30 + Math.random() * 60, 40);
+                    ctx.stroke();
+                }
+            }
+            
+            drawKyukyuFace(ctx, 0, 0, 1, p.paralyzed > 0);
+            
+            const armWave = p.paralyzed > 0 ? 0 : Math.sin(Date.now() * 0.015) * 0.2;
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-26, 8);
+            ctx.lineTo(-33 + armWave * 5, 15);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(26, 8);
+            ctx.lineTo(33 - armWave * 5, 15);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(-10, 26);
+            ctx.lineTo(-12, 38);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(10, 26);
+            ctx.lineTo(12, 38);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+        
+        // 발톱 그리기
+        function drawClaw(claw) {
+            ctx.save();
+            ctx.translate(claw.x, claw.y);
+            
+            const clawColor = claw.isAlly ? '#FFD700' : '#FFB6C1';
+            const strokeColor = claw.isAlly ? '#FFA500' : '#FF69B4';
+            
+            ctx.fillStyle = clawColor;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 2;
+            
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 8 - 8, 0);
+                ctx.lineTo(i * 8 - 8 + 6, -10);
+                ctx.lineTo(i * 8 - 8 + 3, -15);
+                ctx.lineTo(i * 8 - 8, -10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+        
+        // 적(물고기) 그리기
+        function drawEnemy(enemy) {
+            if (!enemy.isFish) return;
+            
+            const swim = Math.sin(enemy.swimOffset + Date.now() * 0.003) * 3;
+            const x = enemy.x + 20;
+            const y = enemy.y + 15 + swim;
+            
+            ctx.save();
+            ctx.translate(x, y);
+            
+            const fishColor = enemy.isRotten ? '#8B7355' : '#FF9999';
+            const eyeColor = enemy.isRotten ? '#666' : '#000';
+            
+            ctx.fillStyle = fishColor;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = enemy.isRotten ? '#5C4033' : '#FF6B6B';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.fillStyle = fishColor;
+            ctx.beginPath();
+            ctx.moveTo(-20, 0);
+            ctx.lineTo(-30, -8);
+            ctx.lineTo(-30, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.fillStyle = '#FFF';
+            ctx.beginPath();
+            ctx.arc(10, -4, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = eyeColor;
+            ctx.beginPath();
+            ctx.arc(11, -4, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = enemy.isRotten ? '#5C4033' : '#FF6B6B';
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(-5, -15);
+            ctx.stroke();
+            
+            if (enemy.isRotten) {
+                ctx.fillStyle = 'rgba(139, 115, 85, 0.5)';
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.arc(15 + i * 5, -15 - i * 3, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            ctx.restore();
+        }
+        
+        // 공격 그리기
+        function drawAttack(attack) {
+            ctx.save();
+            ctx.translate(attack.x, attack.y);
+            
+            if (attack.type === 'electric') {
+                ctx.shadowColor = '#FFFF00';
+                ctx.shadowBlur = 15;
+                ctx.strokeStyle = '#FFFF00';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                
+                ctx.beginPath();
+                ctx.moveTo(0, -20);
+                ctx.lineTo(-8, -5);
+                ctx.lineTo(4, 0);
+                ctx.lineTo(-6, 15);
+                ctx.lineTo(0, 20);
+                ctx.stroke();
+                
+                ctx.strokeStyle = '#FFF';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                const darkGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, 20);
+                darkGrad.addColorStop(0, '#8A2BE2');
+                darkGrad.addColorStop(0.5, '#4B0082');
+                darkGrad.addColorStop(1, 'rgba(75, 0, 130, 0)');
+                
+                ctx.fillStyle = darkGrad;
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 20 - i * 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                for (let i = 0; i < 5; i++) {
+                    const angle = (Date.now() * 0.005 + i) % (Math.PI * 2);
+                    const radius = 15;
+                    ctx.fillStyle = 'rgba(138, 43, 226, 0.6)';
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            ctx.restore();
+        }
+        
+        // 보스 그리기
+        function drawBoss(boss) {
+            const shake = boss.hitTimer > 0 ? Math.sin(boss.hitTimer * 3) * 5 : 0;
+            const x = boss.x + 75 + shake;
+            const y = boss.y + 75;
+            
+            ctx.save();
+            ctx.translate(x, y);
+            
+            if (boss.revealed) {
+                drawKyukyuFace(ctx, 0, 0, 1.8);
+                
+                ctx.fillStyle = 'rgba(255, 182, 193, 0.6)';
+                ctx.beginPath();
+                ctx.arc(-36, 9, 12, 0, Math.PI * 2);
+                ctx.arc(36, 9, 12, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                const bossGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, 75);
+                bossGrad.addColorStop(0, '#555');
+                bossGrad.addColorStop(0.5, '#8A2BE2');
+                bossGrad.addColorStop(1, '#4B0082');
+                ctx.fillStyle = bossGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, 75, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(0, 0, 60, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                
+                const flash = boss.hitTimer > 0 ? Math.sin(boss.hitTimer * 5) * 0.5 + 0.5 : 0;
+                ctx.fillStyle = flash > 0.5 ? '#FFF' : '#FF0000';
+                ctx.beginPath();
+                ctx.arc(-20, -15, 12, 0, Math.PI * 2);
+                ctx.arc(20, -15, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = gameStage === 1 ? '#FFD700' : '#8A2BE2';
+                ctx.lineWidth = 3;
+                for (let i = 0; i < 12; i++) {
+                    const angle = (i / 12) * Math.PI * 2 + Date.now() * 0.001;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(angle) * 50, Math.sin(angle) * 50);
+                    ctx.stroke();
+                }
+                
+                ctx.fillStyle = '#FFF';
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const tx = -45 + i * 10;
+                    ctx.moveTo(tx, 25);
+                    ctx.lineTo(tx + 5, 45);
+                    ctx.lineTo(tx + 10, 25);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                
+                if (boss.hitTimer > 0) {
+                    ctx.fillStyle = '#FFFF00';
+                    ctx.font = 'bold 20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('으악!', 0, -90);
+                }
+            }
+            
+            ctx.restore();
+            
+            if (boss.hitTimer > 0) boss.hitTimer--;
+        }
+        
+        // 동료 보스 그리기
+        function drawAllyBoss() {
+            if (!game.allyBoss) return;
+            
+            const x = game.allyBoss.x;
+            const y = game.allyBoss.y;
+            const bounce = Math.sin(Date.now() * 0.01) * 2;
+            
+            ctx.save();
+            ctx.translate(x + 30, y + 35 + bounce);
+            
+            drawKyukyuFace(ctx, 0, 0, 0.8);
+            
+            const armWave = Math.sin(Date.now() * 0.015) * 0.2;
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-21, 6);
+            ctx.lineTo(-26 + armWave * 4, 12);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(21, 6);
+            ctx.lineTo(26 - armWave * 4, 12);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(-8, 21);
+            ctx.lineTo(-10, 30);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(8, 21);
+            ctx.lineTo(10, 30);
+            ctx.stroke();
+            
+            ctx.fillStyle = '#FF69B4';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('💕', 28, -20);
+            
+            ctx.restore();
+        }
+        
+        // 충돌 감지
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        // 적 생성
+        function spawnEnemy() {
+            const isFish = Math.random() > 0.3;
+            const isRotten = isFish ? (Math.random() > 0.7) : false;
+            
+            game.enemies.push({
+                x: 900,
+                y: 400 + Math.random() * 100,
+                width: 40,
+                height: 30,
+                speed: (gameStage === 1 ? 3.5 : 4.5) + Math.random() * 2,
+                isFish: isFish,
+                isRotten: isRotten,
+                swimOffset: Math.random() * Math.PI * 2
+            });
+        }
+        
+        // 공격 생성
+        function spawnAttack() {
+            if (!game.boss) return;
+            
+            const attackSpeed = gameStage === 1 ? 5 : 7;
+            const attackType = gameStage === 1 ? 'electric' : 'darkness';
+            
+            game.attacks.push({
+                x: game.boss.x - 40,
+                y: game.boss.y + 70,
+                width: 30,
+                height: 40,
+                speed: attackSpeed,
+                type: attackType,
+                wiggle: 0
+            });
+        }
+        
+        // 보스 생성
+        function spawnBoss() {
+            const hp = gameStage === 1 ? 10 : 20;
+            
+            game.boss = {
+                x: 900,
+                y: 250,
+                width: 150,
+                height: 150,
+                speed: 2,
+                hp: hp,
+                maxHp: hp,
+                moveDirection: 1,
+                moveTimer: 0,
+                hitTimer: 0,
+                attackTimer: 0,
+                revealed: false
+            };
+            
+            bossHp = hp;
+            bossMaxHp = hp;
+            document.getElementById('bossHp').textContent = hp;
+            document.getElementById('bossMaxHp').textContent = hp;
+            document.getElementById('bossHealth').style.display = 'block';
+        }
+        
+        // 순위 표시
+        function displayRankings(containerId) {
+            const container = document.getElementById(containerId);
+            const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+            
+            container.innerHTML = '';
+            
+            if (highScores.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #999;">아직 기록이 없습니다</div>';
+                return;
+            }
+            
+            highScores.forEach((record, index) => {
+                const div = document.createElement('div');
+                div.className = 'rank-item';
+                div.innerHTML = `
+                    <span>${medals[index]} ${index + 1}위</span>
+                    <span style="color: #FF69B4; font-weight: bold;">${record.score}점</span>
+                    <span style="font-size: 14px; color: #666;">${record.date}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+        
+        // 게임 업데이트
+        function update() {
+            if (gameState !== 'playing') return;
+            
+            game.backgroundX += game.scrollSpeed;
+            
+            if (game.player.paralyzed > 0) {
+                game.player.paralyzed--;
+                if (game.player.paralyzed === 0) {
+                    game.player.velocityY = 0;
+                }
+                return;
+            }
+            
+            game.player.velocityY += game.player.gravity;
+            game.player.y += game.player.velocityY;
+            
+            if (game.player.y >= game.player.groundY) {
+                game.player.y = game.player.groundY;
+                game.player.velocityY = 0;
+                game.player.jumping = false;
+            }
+            
+            game.claws = game.claws.filter(claw => {
+                claw.x += claw.speed;
+                return claw.x <= 900;
+            });
+            
+            if (!game.bossSpawned) {
+                game.spawnTimer++;
+                const spawnInterval = gameStage === 1 ? 60 : 50;
+                if (game.spawnTimer > spawnInterval) {
+                    spawnEnemy();
+                    game.spawnTimer = 0;
+                }
+            }
+            
+            game.enemies = game.enemies.filter((enemy, index) => {
+                enemy.x -= enemy.speed;
+                enemy.swimOffset += 0.05;
+                
+                if (enemy.x + enemy.width < 0) {
+                    if (enemy.isFish && !enemy.isRotten) {
+                        score += 10;
+                        document.getElementById('score').textContent = score;
+                    }
+                    return false;
+                }
+                
+                if (enemy.isFish && checkCollision(game.player, enemy)) {
+                    if (enemy.isRotten) {
+                        score = Math.max(0, score - 20);
+                    } else {
+                        score += 30;
+                    }
+                    document.getElementById('score').textContent = score;
+                    return false;
+                }
+                
+                if (!enemy.isFish && checkCollision(game.player, enemy)) {
+                    if (game.player.invincible === 0) {
+                        playerHp--;
+                        document.getElementById('playerHp').textContent = playerHp;
+                        game.player.invincible = 60;
+                        
+                        if (playerHp <= 0) {
+                            gameState = 'gameOver';
+                            saveHighScore(score);
+                            document.getElementById('finalScore').textContent = score;
+                            displayRankings('rankList');
+                            document.getElementById('gameOverScreen').style.display = 'flex';
+                        }
+                    }
+                    return false;
+                }
+                
+                const hitByClaw = game.claws.some((claw, clawIndex) => {
+                    if (checkCollision(claw, enemy)) {
+                        game.claws.splice(clawIndex, 1);
+                        if (enemy.isFish) {
+                            score += (enemy.isRotten ? 10 : 50);
+                            document.getElementById('score').textContent = score;
+                        }
+                        return true;
+                    }
+                    return false;
+                });
+                
+                return !hitByClaw;
+            });
+            
+            const stageScore = gameStage === 1 ? score : score - 500;
+            if (stageScore >= 500 && !game.bossSpawned) {
+                spawnBoss();
+                game.bossSpawned = true;
+                game.enemies = [];
+            }
+            
+            if (game.boss) {
+                if (game.boss.x > 650) {
+                    game.boss.x -= game.boss.speed;
+                } else {
+                    game.boss.moveTimer++;
+                    game.boss.attackTimer++;
+                    
+                    const attackInterval = gameStage === 1 ? 80 : 60;
+                    if (game.boss.attackTimer > attackInterval) {
+                        spawnAttack();
+                        game.boss.attackTimer = 0;
+                    }
+                    
+                    if (game.boss.moveTimer > 60) {
+                        game.boss.moveDirection *= -1;
+                        game.boss.moveTimer = 0;
+                    }
+                    game.boss.y += game.boss.moveDirection * 2;
+                    
+                    if (game.boss.y < 150) game.boss.y = 150;
+                    if (game.boss.y > 350) game.boss.y = 350;
+                }
+                
+                game.claws = game.claws.filter((claw) => {
+                    if (checkCollision(claw, game.boss)) {
+                        game.boss.hp--;
+                        game.boss.hitTimer = 15;
+                        score += 100;
+                        document.getElementById('score').textContent = score;
+                        document.getElementById('bossHp').textContent = game.boss.hp;
+                        
+                        if (game.boss.hp <= 0) {
+                            if (gameStage === 1) {
+                                stage1Score = score;
+                                showMaskRemoval();
+                            } else {
+                                gameState = 'victory';
+                                saveHighScore(score);
+                                document.getElementById('victoryScore').textContent = score;
+                                displayRankings('victoryRankList');
+                                document.getElementById('victoryScreen').style.display = 'flex';
+                            }
+                        }
+                        
+                        return false;
+                    }
+                    return true;
+                });
+            }
+            
+            game.attacks = game.attacks.filter((attack) => {
+                attack.x -= attack.speed;
+                
+                if (attack.x < -50) return false;
+                
+                const attackHitbox = {
+                    x: attack.x - 15,
+                    y: attack.y - 20,
+                    width: attack.width,
+                    height: attack.height
+                };
+                
+                if (checkCollision(game.player, attackHitbox)) {
+                    if (game.player.invincible === 0) {
+                        playerHp--;
+                        document.getElementById('playerHp').textContent = playerHp;
+                        game.player.invincible = 60;
+                        game.player.paralyzed = 90;
+                        
+                        if (playerHp <= 0) {
+                            gameState = 'gameOver';
+                            saveHighScore(score);
+                            document.getElementById('finalScore').textContent = score;
+                            displayRankings('rankList');
+                            document.getElementById('gameOverScreen').style.display = 'flex';
+                        }
+                    }
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            if (game.player.invincible > 0) {
+                game.player.invincible--;
+            }
+            
+            if (game.allyBoss && gameStage === 2) {
+                const targetX = game.player.x - 80;
+                const targetY = game.player.y;
+                
+                const dx = targetX - game.allyBoss.x;
+                const dy = targetY - game.allyBoss.y;
+                
+                game.allyBoss.x += dx * 0.15;
+                game.allyBoss.y += dy * 0.15;
+            }
+        }
+        
+        // 가면 벗기기 애니메이션
+        function showMaskRemoval() {
+            gameState = 'maskRemoval';
+            document.getElementById('maskRemovalScreen').style.display = 'flex';
+            
+            const maskCanvas = document.getElementById('maskCanvas');
+            const mctx = maskCanvas.getContext('2d');
+            let maskAlpha = 1;
+            let animationFrame = 0;
+            
+            function animateMask() {
+                mctx.clearRect(0, 0, 200, 200);
+                
+                mctx.save();
+                mctx.globalAlpha = 1 - maskAlpha;
+                mctx.translate(100, 100);
+                mctx.scale(1.5, 1.5);
+                drawKyukyuFace(mctx, 0, 0, 1);
+                mctx.restore();
+                
+                mctx.save();
+                mctx.globalAlpha = maskAlpha;
+                mctx.translate(100, 100 - animationFrame * 2);
+                mctx.rotate(animationFrame * 0.05);
+                mctx.scale(1.5, 1.5);
+                
+                drawKyukyuFace(mctx, 0, 0, 1);
+                
+                mctx.fillStyle = 'rgba(0,0,0,0.9)';
+                mctx.strokeStyle = '#333';
+                mctx.lineWidth = 3;
+                mctx.beginPath();
+                mctx.roundRect(-23, -15, 16, 12, 3);
+                mctx.fill();
+                mctx.stroke();
+                mctx.beginPath();
+                mctx.roundRect(7, -15, 16, 12, 3);
+                mctx.fill();
+                mctx.stroke();
+                
+                mctx.strokeStyle = '#333';
+                mctx.lineWidth = 2;
+                mctx.beginPath();
+                mctx.moveTo(-7, -9);
+                mctx.lineTo(7, -9);
+                mctx.stroke();
+                
+                mctx.restore();
+                
+                if (maskAlpha > 0.3) {
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (i / 8) * Math.PI * 2 + animationFrame * 0.1;
+                        const dist = 80 + Math.sin(animationFrame * 0.2 + i) * 10;
+                        const sx = 100 + Math.cos(angle) * dist;
+                        const sy = 100 + Math.sin(angle) * dist;
+                        const starSize = 3 + Math.sin(animationFrame * 0.15 + i) * 2;
+                        
+                        mctx.fillStyle = `rgba(255, 215, 0, ${maskAlpha})`;
+                        mctx.beginPath();
+                        mctx.arc(sx, sy, starSize, 0, Math.PI * 2);
+                        mctx.fill();
+                    }
+                }
+                
+                maskAlpha -= 0.015;
+                animationFrame++;
+                
+                if (maskAlpha > 0) {
+                    requestAnimationFrame(animateMask);
+                } else {
+                    setTimeout(() => {
+                        document.getElementById('maskRemovalScreen').style.display = 'none';
+                        document.getElementById('stage1Score').textContent = stage1Score;
+                        document.getElementById('stage2Transition').style.display = 'flex';
+                    }, 1000);
+                }
+            }
+            
+            animateMask();
+        }
+        
+        // 2단계 시작
+        function startStage2() {
+            gameState = 'playing';
+            gameStage = 2;
+            score = 500;
+            playerHp = 3;
+            document.getElementById('score').textContent = score;
+            document.getElementById('playerHp').textContent = playerHp;
+            document.getElementById('stageDisplay').textContent = gameStage;
+            document.getElementById('bossHealth').style.display = 'none';
+            document.getElementById('stage2Transition').style.display = 'none';
+            
+            game.scrollSpeed = 5;
+            game.spawnTimer = 0;
+            game.boss = null;
+            game.bossSpawned = false;
+            game.player.invincible = 0;
+            game.player.paralyzed = 0;
+            game.enemies = [];
+            game.attacks = [];
+            game.claws = [];
+            game.allyBoss = {
+                x: 40,
+                y: 450
+            };
+        }
+        
+        // 게임 재시작
+        function restartGame() {
+            gameState = 'start';
+            score = 0;
+            playerHp = 3;
+            gameStage = 1;
+            stage1Score = 0;
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('playerHp').textContent = playerHp;
+            document.getElementById('stageDisplay').textContent = gameStage;
+            document.getElementById('bossHealth').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('victoryScreen').style.display = 'none';
+            startCanvas.style.display = 'block';
+            
+            game.scrollSpeed = 4;
+            game.backgroundX = 0;
+            game.spawnTimer = 0;
+            game.bossSpawned = false;
+            game.player = {
+                x: 120,
+                y: 450,
+                width: 60,
+                height: 70,
+                velocityY: 0,
+                jumping: false,
+                gravity: 0.7,
+                jumpPower: -14,
+                groundY: 450,
+                invincible: 0,
+                paralyzed: 0
+            };
+            game.claws = [];
+            game.enemies = [];
+            game.attacks = [];
+            game.boss = null;
+            game.allyBoss = null;
+            
+            drawStartScreen();
+        }
+        
+        // 게임 루프
+        function gameLoop() {
+            ctx.clearRect(0, 0, 900, 650);
+            
+            if (gameState === 'playing') {
+                drawBackground();
+                drawPlayer();
+                drawAllyBoss();
+                
+                game.enemies.forEach(enemy => drawEnemy(enemy));
+                game.claws.forEach(claw => drawClaw(claw));
+                game.attacks.forEach(attack => drawAttack(attack));
+                
+                if (game.boss) {
+                    drawBoss(game.boss);
+                }
+                
+                update();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 키보드 이벤트
+        document.addEventListener('keydown', (e) => {
+            game.keys[e.code] = true;
+            
+            if (e.code === 'Space' && !game.player.jumping && gameState === 'playing' && game.player.paralyzed === 0) {
+                e.preventDefault();
+                game.player.velocityY = game.player.jumpPower;
+                game.player.jumping = true;
+            }
+            
+            if (e.code === 'Enter' && gameState === 'playing' && game.player.paralyzed === 0) {
+                e.preventDefault();
+                game.claws.push({
+                    x: game.player.x + game.player.width,
+                    y: game.player.y + game.player.height / 2,
+                    width: 25,
+                    height: 20,
+                    speed: 12,
+                    isAlly: false
+                });
+                
+                if (game.allyBoss && gameStage === 2) {
+                    game.claws.push({
+                        x: game.allyBoss.x + 60,
+                        y: game.allyBoss.y + 35,
+                        width: 25,
+                        height: 20,
+                        speed: 12,
+                        isAlly: true
+                    });
+                }
+            }
+            
+            if (e.code === 'Space' && gameState === 'gameOver') {
+                restartGame();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            game.keys[e.code] = false;
+        });
+        
+        // 모바일 터치 컨트롤
+        const jumpBtn = document.getElementById('jumpBtn');
+        const shootBtn = document.getElementById('shootBtn');
+        
+        // 점프 버튼 - touchstart 중심
+        jumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!game.player.jumping && gameState === 'playing' && game.player.paralyzed === 0) {
+                game.player.velocityY = game.player.jumpPower;
+                game.player.jumping = true;
+            }
+        }, { passive: false });
+        
+        // 발사 버튼 - touchstart 중심
+        shootBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (gameState === 'playing' && game.player.paralyzed === 0) {
+                game.claws.push({
+                    x: game.player.x + game.player.width,
+                    y: game.player.y + game.player.height / 2,
+                    width: 25,
+                    height: 20,
+                    speed: 12,
+                    isAlly: false
+                });
+                
+                if (game.allyBoss && gameStage === 2) {
+                    game.claws.push({
+                        x: game.allyBoss.x + 60,
+                        y: game.allyBoss.y + 35,
+                        width: 25,
+                        height: 20,
+                        speed: 12,
+                        isAlly: true
+                    });
+                }
+            }
+        }, { passive: false });
+        
+        // 터치 이동 방지
+        document.addEventListener('touchmove', (e) => {
+            if (e.target.closest('.mobile-btn') || e.target.closest('canvas')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // 더블탭 확대 방지
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+        
+        // 시작 화면 클릭/터치
+        function handleStartClick(clientX, clientY) {
+            if (gameState !== 'start') return;
+            
+            const rect = startCanvas.getBoundingClientRect();
+            const scaleX = 900 / rect.width;
+            const scaleY = 650 / rect.height;
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
+            
+            // 버튼 영역 클릭 감지 (150, 470, 600, 60)
+            if (x >= 150 && x <= 750 && y >= 470 && y <= 530) {
+                gameState = 'playing';
+                startCanvas.style.display = 'none';
+            }
+        }
+        
+        startCanvas.addEventListener('click', (e) => {
+            handleStartClick(e.clientX, e.clientY);
+        });
+        
+        startCanvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            handleStartClick(touch.clientX, touch.clientY);
+        }, { passive: false });
+        
+        // 버튼 이벤트
+        document.getElementById('stage2StartBtn').addEventListener('click', startStage2);
+        document.getElementById('restartBtn').addEventListener('click', restartGame);
+        
+        // 게임 시작
+        loadHighScores();
+        drawStartScreen();
+        gameLoop();
+    </script>
+</body>
+</html>
